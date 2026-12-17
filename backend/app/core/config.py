@@ -8,7 +8,8 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     
     # JWT & Auth
-    SECRET_KEY: str = os.getenv("SECRET_KEY", "super-secret-nearby-helpup-dev-key-1234567890")
+    SECRET_KEY: str
+    ADMIN_EMAILS: str = ""
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days for development ease
     
@@ -33,7 +34,8 @@ class Settings(BaseSettings):
         "http://127.0.0.1:3000",
         "http://127.0.0.1:5173",
         "https://nearby-helpup.vercel.app",
-        "*",  # Added for deployment flexibility
+        "https://localhost",
+        "capacitor://localhost",
     ]
 
     @field_validator("DATABASE_URL", mode="before")
