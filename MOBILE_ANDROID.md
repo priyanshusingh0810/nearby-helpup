@@ -35,6 +35,14 @@ The APK is generated at:
 
 `frontend/android/app/build/outputs/apk/debug/app-debug.apk`
 
+## Nearby HelpUp 2.0.0 notes
+
+- Android uses the Capacitor Geolocation plugin. The app requests location permission only when the user taps the location action.
+- Location is rounded to three decimal places before being saved or attached to a listing; users should still enter only a neighborhood/locality, never a house or flat number.
+- The app no longer inserts sample listings or sample chat messages. An empty feed means the API returned no matching posts.
+- Phone OTP is disabled until a real SMS provider and verified phone-to-account flow are configured.
+- A newly generated debug APK may not update an earlier debug install because GitHub-hosted runners generate a fresh debug signing key. If Android reports a signature conflict, uninstall the previous test build first, then install the new APK. This removes only the local app installation; do not clear server data.
+
 ## Subsequent web changes
 
 From `frontend`:
