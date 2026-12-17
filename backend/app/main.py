@@ -386,10 +386,8 @@ def seed_db(db: Session):
 @app.on_event("startup")
 def on_startup():
     db = SessionLocal()
-    try:
-        seed_db(db)
-    finally:
-        db.close()
+    # Do not create publicly known demo accounts in deployed environments.
+    db.close()
 
 # Direct Single-Service Frontend SPA Serving
 possible_dist_paths = [
