@@ -30,6 +30,14 @@ const CATEGORIES = [
   'Medical & Emergency', 'Vehicles & Rides', 'Skill Barter', 'Community Care', 'Others'
 ];
 
+const distanceKm = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+  const toRad = (value: number) => value * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
+
 const TYPE_LABELS: Record<string, string> = {
   borrow: 'Needs to borrow', lend: 'Available to lend', barter: 'Skill / item exchange',
   donate: 'Free to give', service: 'Volunteer help'
@@ -67,13 +75,17 @@ export const Home: React.FC = () => {
       const data = await api.listings.getAll({
         type: type || undefined,
         category: category || undefined,
-        search: submittedSearch || undefined,
-        lat: hasLocation ? user.location_lat! : undefined,
-        lon: hasLocation ? user.location_lon! : undefined,
-        radius: hasLocation ? radius : undefined
+        search: submittedSearch || undefined
       });
       if (!Array.isArray(data)) throw new Error('The server returned an unexpected listings response.');
-      setListings(data);
+      const visible = hasLocation
+        ? data.filter((item: Listing) =>
+            Number.isFinite(item.location_lat) &&
+            Number.isFinite(item.location_lon) &&
+            distanceKm(user.location_lat!, user.location_lon!, item.location_lat, item.location_lon) <= radius
+          )
+        : data;
+      setListings(visible);
     } catch (err) {
       setListings([]);
       setError(err instanceof Error ? err.message : 'Could not load nearby listings.');
