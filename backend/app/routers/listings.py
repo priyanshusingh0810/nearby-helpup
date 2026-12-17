@@ -1,5 +1,4 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
 from typing import List, Optional
@@ -156,6 +155,8 @@ def update_listing_status(
     if listing.owner_id != current_user.id:
         raise HTTPException(status_code=403, detail="You do not own this listing")
         
+    if status not in {"active", "completed", "cancelled"}:
+        raise HTTPException(status_code=422, detail="Unsupported listing status")
     listing.status = status
     db.commit()
     db.refresh(listing)
@@ -201,7 +202,7 @@ def create_barter_offer(
         offered_item_title=offer_in.offered_item_title,
         offered_item_description=offer_in.offered_item_description,
         offered_item_condition=offer_in.offered_item_condition,
-        offered_item_image=offer_in.offered_item_image or "https://images.unsplash.com/photo-1540553016722-983e48a2cd10?w=500&auto=format&fit=crop"
+        offered_item_image=offer_in.offered_item_image or ""
     )
     db.add(db_offer)
     db.commit()
@@ -265,10 +266,24 @@ def update_barter_offer_status(
     if offer.status != "pending" and status in {"accepted", "rejected"}:
         raise HTTPException(status_code=409, detail="This offer has already been processed")
 
-    offer.status = status
     if status == "accepted":
-        # Mark listing as completed or update statuses
-        pass
+        other_accepted = db.query(BarterOffer).filter(
+            BarterOffer.listing_id == listing.id,
+            BarterOffer.status == "accepted",
+            BarterOffer.id != offer.id
+        ).first()
+        if other_accepted:
+            raise HTTPException(status_code=409, detail="Another offer has already been accepted")
+        pending_offers = db.query(BarterOffer).filter(
+            BarterOffer.listing_id == listing.id,
+            BarterOffer.status == "pending",
+            BarterOffer.id != offer.id
+        ).all()
+        for pending_offer in pending_offers:
+            pending_offer.status = "rejected"
+    offer.status = status
+    if status == "completed":
+        listing.status = "completed"
     db.commit()
     db.refresh(offer)
 
