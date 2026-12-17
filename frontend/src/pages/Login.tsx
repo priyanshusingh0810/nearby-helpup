@@ -146,6 +146,10 @@ export const Login: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (isSignUp && password.length < 10) {
+      setError('Use a password with at least 10 characters.');
+      return;
+    }
     setLoading(true);
 
     try {
