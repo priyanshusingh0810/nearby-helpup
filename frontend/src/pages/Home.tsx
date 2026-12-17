@@ -68,9 +68,9 @@ export const Home: React.FC = () => {
         type: type || undefined,
         category: category || undefined,
         search: submittedSearch || undefined,
-        lat: user?.location_lat ?? undefined,
-        lon: user?.location_lon ?? undefined,
-        radius
+        lat: hasLocation ? user.location_lat! : undefined,
+        lon: hasLocation ? user.location_lon! : undefined,
+        radius: hasLocation ? radius : undefined
       });
       if (!Array.isArray(data)) throw new Error('The server returned an unexpected listings response.');
       setListings(data);
