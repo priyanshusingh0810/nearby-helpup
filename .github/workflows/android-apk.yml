@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - mobile-app-foundation
+      - v2-real-functionality
     paths:
       - "frontend/**"
       - "backend/**"
