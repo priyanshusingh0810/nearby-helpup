@@ -18,7 +18,7 @@ export const CreateListing: React.FC = () => {
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('Community Care');
   const [imageUrl, setImageUrl] = useState('');
-  const [locationName, setLocationName] = useState(user?.location_name || '');
+  const [locationName, setLocationName] = useState(user?.location_name && user.location_name !== 'Nearby' ? user.location_name : '');
   const [coordinates, setCoordinates] = useState<{ lat: number; lon: number } | null>(
     user?.location_lat != null && user?.location_lon != null
       ? { lat: user.location_lat, lon: user.location_lon }
@@ -43,9 +43,11 @@ export const CreateListing: React.FC = () => {
       const lat = Number(position.coords.latitude.toFixed(3));
       const lon = Number(position.coords.longitude.toFixed(3));
       setCoordinates({ lat, lon });
-      if (!locationName.trim()) setLocationName(user?.location_name || 'My nearby area');
+      const profileArea = user?.location_name && user.location_name !== 'Nearby' ? user.location_name : '';
+      const resolvedArea = locationName.trim() || profileArea || 'My nearby area';
+      if (!locationName.trim()) setLocationName(resolvedArea);
       try {
-        await updateUserCoords(lat, lon, locationName.trim() || user?.location_name || 'My nearby area');
+        await updateUserCoords(lat, lon, resolvedArea);
       } catch {
         // Publishing uses the coordinates in this form even if profile sync is temporarily unavailable.
       }
