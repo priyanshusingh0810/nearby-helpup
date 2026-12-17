@@ -5,6 +5,14 @@ import { Geolocation } from '@capacitor/geolocation';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
+const distanceKm = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+  const toRad = (value: number) => value * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
+
 type EmergencyPost = {
   id: number;
   title: string;
@@ -35,13 +43,13 @@ export const Emergency: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const result = await api.listings.getAll({
-        is_emergency: true,
-        lat: user.location_lat,
-        lon: user.location_lon,
-        radius: 10
-      });
-      setPosts(Array.isArray(result) ? result : []);
+      const result = await api.listings.getAll({ is_emergency: true });
+      const nearby = Array.isArray(result) ? result.filter((post: EmergencyPost) =>
+        Number.isFinite(post.location_lat) &&
+        Number.isFinite(post.location_lon) &&
+        distanceKm(user.location_lat!, user.location_lon!, post.location_lat, post.location_lon) <= 10
+      ) : [];
+      setPosts(nearby);
     } catch (err) {
       setPosts([]);
       setError(err instanceof Error ? err.message : 'Emergency requests could not be loaded.');
