@@ -108,6 +108,8 @@ def verify_google_id_token(credential: str) -> dict:
     """
     if not credential:
         raise HTTPException(status_code=400, detail="Google ID token is required")
+    if not settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=503, detail="Google sign-in is not configured on this server")
     url = f"https://oauth2.googleapis.com/tokeninfo?id_token={urllib.parse.quote(credential)}"
     req = urllib.request.Request(url, headers={"User-Agent": "NearbyHelpUp-Backend/1.0"})
     try:
