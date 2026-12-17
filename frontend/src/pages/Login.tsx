@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { 
@@ -56,8 +56,7 @@ export const Login: React.FC = () => {
   const [otpSent, setOtpSent] = useState(false);
   const [countdown, setCountdown] = useState(0);
   
-  // Modals & loading states
-  const [showGoogleModal, setShowGoogleModal] = useState(false);
+  // Loading and validation state
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -495,15 +494,7 @@ export const Login: React.FC = () => {
         </div>
       </div>
 
-      {showGoogleModal && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-xl">
-            <h3 className="font-bold text-slate-900 dark:text-white">Google sign-in could not open</h3>
-            <p className="mt-2 text-sm text-slate-500">Use the official Google sign-in button on this page. Check that pop-ups are allowed and the app's domain is registered in Google Cloud Console.</p>
-            <button type="button" onClick={() => setShowGoogleModal(false)} className="mt-4 w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white">Close</button>
-          </div>
-        </div>
-      )}
+
 
     </div>
   );
