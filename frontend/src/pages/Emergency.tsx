@@ -20,6 +20,8 @@ type EmergencyPost = {
   category: string;
   location_name?: string;
   owner_id: number;
+  location_lat: number;
+  location_lon: number;
   expires_at?: string | null;
   owner?: { name?: string; profile_photo?: string; trust_score?: number };
 };
