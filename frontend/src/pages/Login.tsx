@@ -48,7 +48,7 @@ export const Login: React.FC = () => {
   const [username, setUsername] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
-  const [college, setCollege] = useState('Delhi Technological University');
+  const [college, setCollege] = useState('');
   
   // Real-time validations
   const [emailError, setEmailError] = useState('');
@@ -159,9 +159,9 @@ export const Login: React.FC = () => {
             name,
             password,
             college,
-            location_lat: 28.7501,
-            location_lon: 77.1177,
-            location_name: 'DTU Campus, Rohini',
+            location_lat: null,
+            location_lon: null,
+            location_name: 'Nearby',
           });
         } else {
           await login(email, password);
@@ -481,17 +481,7 @@ export const Login: React.FC = () => {
               >
                 Email Address
               </button>
-              <button
-                type="button"
-                onClick={() => { setLoginMethod('phone'); setError(''); }}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
-                  loginMethod === 'phone' 
-                    ? 'bg-[#102A43] text-white shadow-xs' 
-                    : 'text-[#64748B] hover:text-[#102A43] dark:hover:text-white'
-                }`}
-              >
-                Mobile Number
-              </button>
+              <span className="flex-1 py-2 text-center text-[10px] font-semibold text-slate-400" aria-disabled="true">Phone OTP coming soon</span>>
             </div>
           )}
 
