@@ -124,17 +124,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateUserCoords = async (lat: number, lon: number, name: string) => {
-    if (!user) return;
-    try {
-      const updated = await api.profiles.updateMe({
-        location_lat: lat,
-        location_lon: lon,
-        location_name: name,
-      });
-      setUser(updated);
-    } catch (err) {
-      console.error('Could not update position coordinates', err);
-    }
+    if (!user) throw new Error('Sign in to save your location.');
+    const updated = await api.profiles.updateMe({
+      location_lat: lat,
+      location_lon: lon,
+      location_name: name,
+    });
+    setUser(updated);
   };
 
   return (
