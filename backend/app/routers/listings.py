@@ -14,7 +14,9 @@ from app.routers.auth import get_current_user
 
 router = APIRouter(prefix="/listings", tags=["listings"])
 
-def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+def haversine_distance(lat1: Optional[float], lon1: Optional[float], lat2: Optional[float], lon2: Optional[float]) -> float:
+    if None in (lat1, lon1, lat2, lon2):
+        return math.inf
     # Earth radius in kilometers
     R = 6371.0
     
@@ -34,10 +36,14 @@ def create_listing(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    # Set default image if none provided
-    images = listing_in.images
-    if not images:
-        images = f"https://images.unsplash.com/photo-1544816155-12df9643f363?w=500&auto=format&fit=crop" # Default generic fallback
+    allowed_types = {"borrow", "lend", "barter", "donate", "service"}
+    if listing_in.type not in allowed_types:
+        raise HTTPException(status_code=422, detail="Unsupported listing type")
+    if not (-90 <= listing_in.location_lat <= 90 and -180 <= listing_in.location_lon <= 180):
+        raise HTTPException(status_code=422, detail="Invalid location coordinates")
+    if not listing_in.location_name or not listing_in.location_name.strip():
+        raise HTTPException(status_code=422, detail="A neighborhood or locality name is required")
+    images = listing_in.images or ""
         
     # Auto expiration for emergency items (e.g. 6 hours if not specified)
     expires_at = listing_in.expires_at
@@ -119,25 +125,15 @@ def get_listings(
             Listing.description.ilike(f"%{search}%")
         )
         
-    # Perform Geo Filtering at DB level if PostgreSQL + PostGIS, otherwise fall back to memory
-    if lat is not None and lon is not None:
-        if "postgresql" in str(db.bind.url):
-            query = query.filter(
-                text("ST_DWithin(ST_MakePoint(location_lon, location_lat)::geography, ST_MakePoint(:lon, :lat)::geography, :radius * 1000)")
-            ).params(lon=lon, lat=lat, radius=radius)
-            return query.all()
-
+    # Portable distance filtering works with SQLite and PostgreSQL without PostGIS.
+    query = query.order_by(Listing.created_at.desc())
     listings = query.all()
-    
-    # Fallback memory filtering for SQLite/other databases
     if lat is not None and lon is not None:
-        filtered_listings = []
-        for item in listings:
-            dist = haversine_distance(lat, lon, item.location_lat, item.location_lon)
-            if dist <= radius:
-                filtered_listings.append(item)
-        return filtered_listings
-        
+        safe_radius = max(0.1, min(float(radius or 10.0), 100.0))
+        return [
+            item for item in listings
+            if haversine_distance(lat, lon, item.location_lat, item.location_lon) <= safe_radius
+        ]
     return listings
 
 @router.get("/{id}", response_model=ListingResponse)
@@ -192,6 +188,10 @@ def create_barter_offer(
     listing = db.query(Listing).filter(Listing.id == id).first()
     if not listing:
         raise HTTPException(status_code=404, detail="Listing not found")
+    if listing.status != "active":
+        raise HTTPException(status_code=409, detail="This listing is no longer active")
+    if listing.owner_id == current_user.id:
+        raise HTTPException(status_code=400, detail="You cannot make an offer on your own listing")
     if listing.type != "barter":
         raise HTTPException(status_code=400, detail="Offers can only be created for barter listings")
         
@@ -224,9 +224,18 @@ def create_barter_offer(
     return db_offer
 
 @router.get("/{id}/barter-offers", response_model=List[BarterOfferResponse])
-def get_barter_offers(id: int, db: Session = Depends(get_db)):
-    offers = db.query(BarterOffer).filter(BarterOffer.listing_id == id).all()
-    return offers
+def get_barter_offers(
+    id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    listing = db.query(Listing).filter(Listing.id == id).first()
+    if not listing:
+        raise HTTPException(status_code=404, detail="Listing not found")
+    offers_query = db.query(BarterOffer).filter(BarterOffer.listing_id == id)
+    if listing.owner_id != current_user.id:
+        offers_query = offers_query.filter(BarterOffer.sender_id == current_user.id)
+    return offers_query.order_by(BarterOffer.created_at.desc()).all()
 
 @router.put("/barter-offers/{offer_id}/status", response_model=BarterOfferResponse)
 def update_barter_offer_status(
@@ -238,17 +247,24 @@ def update_barter_offer_status(
     offer = db.query(BarterOffer).filter(BarterOffer.id == offer_id).first()
     if not offer:
         raise HTTPException(status_code=404, detail="Offer not found")
-        
+    if status not in {"accepted", "rejected", "completed"}:
+        raise HTTPException(status_code=422, detail="Unsupported offer status")
+
     listing = db.query(Listing).filter(Listing.id == offer.listing_id).first()
-    
-    # Only listing owner can accept/reject; sender can potentially mark as complete or cancel
+    if not listing:
+        raise HTTPException(status_code=404, detail="Listing not found")
+
     if status in ["accepted", "rejected"]:
         if listing.owner_id != current_user.id:
             raise HTTPException(status_code=403, detail="Only listing owner can accept or reject trade offers")
     elif status == "completed":
         if current_user.id not in [listing.owner_id, offer.sender_id]:
             raise HTTPException(status_code=403, detail="Only trading parties can finalize this exchange")
-            
+        if offer.status != "accepted":
+            raise HTTPException(status_code=409, detail="Only an accepted offer can be completed")
+    if offer.status != "pending" and status in {"accepted", "rejected"}:
+        raise HTTPException(status_code=409, detail="This offer has already been processed")
+
     offer.status = status
     if status == "accepted":
         # Mark listing as completed or update statuses
@@ -258,12 +274,13 @@ def update_barter_offer_status(
 
     # Notify barter offer sender of acceptance or rejection
     try:
-        status_text = "accepted" if status == "accepted" else "rejected"
+        status_text = "marked completed" if status == "completed" else status
+        recipient_id = offer.sender_id if current_user.id == listing.owner_id else listing.owner_id
         notif = Notification(
-            user_id=offer.sender_id,
+            user_id=recipient_id,
             type="match",
             title="🤝 Barter Offer Update",
-            content=f"Your trade offer for '{listing.title}' has been {status_text} by {current_user.name}.",
+            content=f"The trade offer for '{listing.title}' was {status_text} by {current_user.name}.",
             link_to=f"/listing/{listing.id}"
         )
         db.add(notif)
