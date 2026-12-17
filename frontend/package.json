@@ -1,15 +1,19 @@
 {
-  "name": "frontend",
+  "name": "nearby-helpup-frontend",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "android:add": "cap add android",
+    "android:sync": "npm run build && cap sync android",
+    "android:open": "cap open android"
   },
   "dependencies": {
+    "@capacitor/core": "^8.7.1",
     "autoprefixer": "^10.5.2",
     "firebase": "^12.19.0",
     "framer-motion": "^12.42.2",
@@ -18,9 +22,12 @@
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-router-dom": "^7.18.1",
-    "tailwindcss": "^4.3.2"
+    "tailwindcss": "^4.3.2",
+    "@capacitor/geolocation": "^8.0.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/cli": "^8.7.1",
     "@tailwindcss/vite": "^4.3.2",
     "@types/node": "^24.13.2",
     "@types/react": "^19.2.17",

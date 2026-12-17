@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 from typing import Any, Union
 import hashlib
 import secrets
+import hmac
 from jose import jwt
 from app.core.config import settings
 
@@ -30,7 +31,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
             salt.encode('utf-8'),
             iterations
         )
-        return test_hash.hex() == original_hash
+        return hmac.compare_digest(test_hash.hex(), original_hash)
     except Exception:
         return False
 

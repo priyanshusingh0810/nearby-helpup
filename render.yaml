@@ -16,6 +16,8 @@ services:
         generateValue: true
       - key: DATABASE_URL
         value: sqlite:///./nearby_helpup.db
+      - key: ADMIN_EMAILS
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: TWILIO_ACCOUNT_SID
