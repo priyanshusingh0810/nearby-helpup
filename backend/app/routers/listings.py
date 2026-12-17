@@ -125,7 +125,7 @@ def get_listings(
         )
         
     # Portable distance filtering works with SQLite and PostgreSQL without PostGIS.
-    query = query.order_by(Listing.created_at.desc())
+    query = query.order_by(Listing.created_at.desc()).limit(500)
     listings = query.all()
     if lat is not None and lon is not None:
         safe_radius = max(0.1, min(float(radius or 10.0), 100.0))
