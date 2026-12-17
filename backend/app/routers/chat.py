@@ -179,8 +179,26 @@ async def websocket_chat_endpoint(websocket: WebSocket, chat_id: int, token: Opt
         while True:
             # Expecting messages to be in JSON format: {"content": "...", "latitude": null, etc.}
             data = await websocket.receive_text()
-            parsed_data = json.loads(data)
-            
+            try:
+                parsed_data = json.loads(data)
+            except (TypeError, ValueError):
+                await websocket.send_json({"error": "Message must be valid JSON"})
+                continue
+            if not isinstance(parsed_data, dict):
+                await websocket.send_json({"error": "Message payload must be an object"})
+                continue
+            content = parsed_data.get("content") or ""
+            image_url = parsed_data.get("image_url") or ""
+            voice_url = parsed_data.get("voice_url") or ""
+            latitude = parsed_data.get("latitude")
+            longitude = parsed_data.get("longitude")
+            if not (content or image_url or voice_url or (latitude is not None and longitude is not None)):
+                await websocket.send_json({"error": "Message cannot be empty"})
+                continue
+            if len(content) > 5000:
+                await websocket.send_json({"error": "Message is too long"})
+                continue
+
             # Save message to database
             db_msg = Message(
                 chat_id=chat_id,
