@@ -189,7 +189,7 @@ export const api = {
       const token = localStorage.getItem('token') || '';
       const url = new URL(BASE_URL);
       url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-      url.pathname = `${url.pathname.replace(/\\/+$/, '')}/chats/ws/${chatId}`;
+      url.pathname = `${url.pathname.replace(/\/+$/, '')}/chats/ws/${chatId}`;
       url.search = '';
       url.searchParams.set('token', token);
       return url.toString();
