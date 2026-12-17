@@ -57,7 +57,16 @@ def get_or_create_chat(
 ):
     if chat_in.recipient_id == current_user.id:
         raise HTTPException(status_code=400, detail="Cannot start a chat with yourself")
-        
+    recipient = db.query(User).filter(User.id == chat_in.recipient_id).first()
+    if not recipient:
+        raise HTTPException(status_code=404, detail="Neighbor not found")
+    if chat_in.listing_id is not None:
+        listing = db.query(Listing).filter(Listing.id == chat_in.listing_id).first()
+        if not listing or listing.status != "active":
+            raise HTTPException(status_code=404, detail="Active listing not found")
+        if listing.owner_id != recipient.id or listing.owner_id == current_user.id:
+            raise HTTPException(status_code=400, detail="Chat recipient must be the owner of another member's active listing")
+
     # Check if a chat session already exists between these users for this listing
     chat = db.query(Chat).filter(
         ((Chat.user1_id == current_user.id) & (Chat.user2_id == chat_in.recipient_id)) |
@@ -101,7 +110,13 @@ def send_http_message(
     chat = db.query(Chat).filter(Chat.id == chat_id).first()
     if not chat:
         raise HTTPException(status_code=404, detail="Chat not found")
-        
+    if chat.user1_id != current_user.id and chat.user2_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not authorized to send messages in this chat")
+    if not (msg_in.content or msg_in.image_url or msg_in.voice_url or (msg_in.latitude is not None and msg_in.longitude is not None)):
+        raise HTTPException(status_code=422, detail="Message cannot be empty")
+    if msg_in.content and len(msg_in.content) > 5000:
+        raise HTTPException(status_code=422, detail="Message is too long")
+
     db_msg = Message(
         chat_id=chat_id,
         sender_id=current_user.id,
