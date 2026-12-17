@@ -33,9 +33,11 @@ class ConnectionManager:
                 del self.active_connections[chat_id]
 
     async def broadcast(self, chat_id: int, message_data: dict):
-        if chat_id in self.active_connections:
-            for connection in self.active_connections[chat_id]:
+        for connection in list(self.active_connections.get(chat_id, [])):
+            try:
                 await connection.send_json(message_data)
+            except Exception:
+                self.disconnect(chat_id, connection)
 
 manager = ConnectionManager()
 
@@ -183,11 +185,11 @@ async def websocket_chat_endpoint(websocket: WebSocket, chat_id: int, token: Opt
             db_msg = Message(
                 chat_id=chat_id,
                 sender_id=user_id,
-                content=parsed_data.get("content", ""),
-                image_url=parsed_data.get("image_url", ""),
-                voice_url=parsed_data.get("voice_url", ""),
-                latitude=parsed_data.get("latitude"),
-                longitude=parsed_data.get("longitude")
+                content=content,
+                image_url=image_url,
+                voice_url=voice_url,
+                latitude=latitude,
+                longitude=longitude
             )
             db.add(db_msg)
             db.commit()
