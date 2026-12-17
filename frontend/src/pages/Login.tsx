@@ -481,7 +481,7 @@ export const Login: React.FC = () => {
               >
                 Email Address
               </button>
-              <span className="flex-1 py-2 text-center text-[10px] font-semibold text-slate-400" aria-disabled="true">Phone OTP coming soon</span>>
+              <span className="flex-1 py-2 text-center text-[10px] font-semibold text-slate-400" aria-disabled="true">Phone OTP coming soon</span>
             </div>
           )}
 
