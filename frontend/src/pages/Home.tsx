@@ -119,7 +119,8 @@ export const Home: React.FC = () => {
       });
       const lat = Number(position.coords.latitude.toFixed(3));
       const lon = Number(position.coords.longitude.toFixed(3));
-      await updateUserCoords(lat, lon, user?.location_name || 'Current area');
+      const area = user?.location_name && user.location_name !== 'Nearby' ? user.location_name : 'Current area';
+      await updateUserCoords(lat, lon, area);
       setLocationMessage('Approximate location updated. Nearby results refreshed.');
     } catch (err) {
       setLocationMessage(err instanceof Error ? err.message : 'Location permission was not granted.');
@@ -147,7 +148,7 @@ export const Home: React.FC = () => {
               <p className="text-xs font-bold uppercase tracking-widest text-emerald-600">Your neighborhood network</p>
               <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold">Hello, {user?.name?.split(' ')[0] || 'Neighbor'} 👋</h1>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                {hasLocation ? (user?.location_name || 'Your saved approximate area') : 'Set your location to filter posts by distance.'}
+                {hasLocation ? (user?.location_name && user.location_name !== 'Nearby' ? user.location_name : 'Approximate location set') : 'Set your location to filter posts by distance.'}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
