@@ -58,6 +58,7 @@ export const Home: React.FC = () => {
   const [favorites, setFavorites] = useState<number[]>(() => getSavedIds(user?.id));
   const [locating, setLocating] = useState(false);
   const [locationMessage, setLocationMessage] = useState('');
+  const hasLocation = user?.location_lat != null && user?.location_lon != null;
 
   const loadListings = useCallback(async () => {
     setLoading(true);
@@ -134,7 +135,7 @@ export const Home: React.FC = () => {
               <p className="text-xs font-bold uppercase tracking-widest text-emerald-600">Your neighborhood network</p>
               <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold">Hello, {user?.name?.split(' ')[0] || 'Neighbor'} 👋</h1>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                {user?.location_name || 'Set your location to discover help nearby.'}
+                {hasLocation ? (user?.location_name || 'Your saved approximate area') : 'Set your location to filter posts by distance.'}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -166,7 +167,9 @@ export const Home: React.FC = () => {
       </section>
 
       <main className="max-w-6xl mx-auto px-4 py-6 sm:px-6">
-        <form onSubmit={submitSearch} className="flex gap-2">
+        {!hasLocation && <div className="mt-4 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs text-amber-800 dark:text-amber-200">Location is not set. Posts are not distance-filtered until you tap “Use my location”.</div>}
+
+        <form onSubmit={submitSearch} className="mt-4 flex gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search items, skills or help…" className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-3 pl-10 pr-3 text-sm outline-none focus:border-emerald-500" />
@@ -189,7 +192,7 @@ export const Home: React.FC = () => {
             </select>
           </label>
           <label className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3">
-            <select value={radius} onChange={(event) => setRadius(Number(event.target.value))} className="w-full bg-transparent py-3 text-sm outline-none">
+            <select value={radius} disabled={!hasLocation} onChange={(event) => setRadius(Number(event.target.value))} className="w-full bg-transparent py-3 text-sm outline-none disabled:opacity-40">
               {[2, 5, 10, 25, 50].map((value) => <option key={value} value={value}>Within {value} km</option>)}
             </select>
           </label>
