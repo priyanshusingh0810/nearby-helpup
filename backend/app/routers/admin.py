@@ -8,16 +8,22 @@ from app.models.listing import Listing
 from app.models.review import Review
 from app.schemas.all_schemas import UserResponse, ListingResponse
 from app.routers.auth import get_current_user
+from app.core.config import settings
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 # Quick helper to verify admin permissions (in a real app, User has an is_admin flag.
 # We will simulate this by checking if username is 'admin' or if it is the first user)
 def check_admin_user(current_user: User = Depends(get_current_user)):
-    if current_user.username.lower() != "admin" and current_user.id != 1:
+    allowed_emails = {
+        email.strip().lower()
+        for email in settings.ADMIN_EMAILS.split(",")
+        if email.strip()
+    }
+    if not allowed_emails or current_user.email.lower() not in allowed_emails:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Administrative privileges required to access this portal"
+            detail="Administrative privileges are not configured for this account",
         )
     return current_user
 
