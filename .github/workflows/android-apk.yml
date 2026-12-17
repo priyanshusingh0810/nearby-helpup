@@ -11,6 +11,9 @@ on:
       - "backend/**"
       - "render.yaml"
       - ".github/workflows/android-apk.yml"
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: read
