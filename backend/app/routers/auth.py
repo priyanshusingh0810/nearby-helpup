@@ -43,6 +43,8 @@ def get_current_user(db: Session = Depends(get_db), token: str = Depends(oauth2_
 @router.post("/signup", response_model=Token)
 @router.post("/signup/", response_model=Token)
 def signup(user_in: UserCreate, db: Session = Depends(get_db)):
+    if len(user_in.password) < 10:
+        raise HTTPException(status_code=400, detail="Password must contain at least 10 characters")
     # Check if user already exists
     user_by_email = db.query(User).filter(User.email == user_in.email).first()
     if user_by_email:
@@ -246,47 +248,14 @@ def send_real_sms(phone: str, code: str):
 
 @router.post("/request-otp")
 def request_otp(payload: dict):
-    phone = payload.get("phone")
-    if not phone or len(phone) < 10:
-        raise HTTPException(status_code=400, detail="A valid 10-digit phone number is required")
-    
-    # Generate a random 4-digit verification code
-    code = str(random.randint(1000, 9999))
-    expiry = datetime.utcnow() + timedelta(minutes=5)
-    otp_store[phone] = {"code": code, "expires_at": expiry}
-    
-    print(f"\n[SMS GATEWAY] OTP Code generated for {phone}: {code}\n")
-    
-    # Fire off SMS sending in a background thread
-    threading.Thread(target=send_real_sms, args=(phone, code), daemon=True).start()
-    
-    return {"message": "OTP verification code sent", "otp": code}
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="Phone verification is temporarily unavailable. Use email/password or verified Google sign-in.",
+    )
 
 @router.post("/phone-login", response_model=Token)
 def phone_login(payload: dict, db: Session = Depends(get_db)):
-    phone = payload.get("phone")
-    otp = payload.get("otp")
-    if not phone or not otp:
-        raise HTTPException(status_code=400, detail="Phone number and OTP code are required")
-        
-    stored = otp_store.get(phone)
-    if not stored:
-        raise HTTPException(status_code=400, detail="No verification code was requested for this phone number")
-        
-    if datetime.utcnow() > stored["expires_at"]:
-        del otp_store[phone]
-        raise HTTPException(status_code=400, detail="Verification code has expired")
-        
-    if stored["code"] != otp:
-        raise HTTPException(status_code=400, detail="Incorrect verification code")
-        
-    # Clear code on success
-    del otp_store[phone]
-    
-    # Resolve any phone login to the primary demo user "priyanshu"
-    user = db.query(User).filter(User.username == "priyanshu").first()
-    if not user:
-        raise HTTPException(status_code=404, detail="Demo user not found")
-        
-    access_token = create_access_token(subject=user.id)
-    return {"access_token": access_token, "token_type": "bearer"}
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="Phone sign-in is disabled until verified phone-to-account linking is implemented.",
+    )
