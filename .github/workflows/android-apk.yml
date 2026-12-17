@@ -7,6 +7,8 @@ on:
       - mobile-app-foundation
     paths:
       - "frontend/**"
+      - "backend/**"
+      - "render.yaml"
       - ".github/workflows/android-apk.yml"
 
 permissions:
@@ -32,6 +34,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+
+      - name: Check backend Python syntax
+        run: python -m compileall -q backend/app
 
       - name: Install frontend dependencies
         working-directory: frontend
